@@ -1,0 +1,45 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-delivery-workflow-and-replenishment
+      author: student
+      changes:
+        - addColumn:
+            tableName: fuel_tank
+            columns:
+              - column:
+                  name: auto_replenishment_enabled
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: replenishment_threshold_percent
+                  type: numeric(5, 2)
+                  defaultValueNumeric: 20
+                  constraints:
+                    nullable: false
+              - column:
+                  name: target_fill_percent
+                  type: numeric(5, 2)
+                  defaultValueNumeric: 90
+                  constraints:
+                    nullable: false
+        - sql:
+            dbms: postgresql
+            sql: |
+              ALTER TABLE fuel_tank ADD CONSTRAINT ck_fuel_tank_replenishment_percent
+                  CHECK (replenishment_threshold_percent >= 0
+                     AND replenishment_threshold_percent < target_fill_percent
+                     AND target_fill_percent <= 100);
+
+              ALTER TABLE fuel_delivery DROP CONSTRAINT ck_fuel_delivery_status;
+              ALTER TABLE fuel_delivery ADD CONSTRAINT ck_fuel_delivery_status
+                  CHECK (status IN ('CREATED', 'IN_TRANSIT', 'DELIVERED', 'COMPLETED', 'CANCELLED'));
+
+              ALTER TABLE fuel_delivery ADD CONSTRAINT ck_fuel_delivery_source
+                  CHECK (source_status IN ('MANUAL', 'AUTOMATIC'));
+
+              ALTER TABLE fuel_delivery ADD CONSTRAINT ck_fuel_delivery_prices
+                  CHECK ((price_per_liter IS NULL AND total_price IS NULL)
+                      OR (price_per_liter IS NOT NULL AND price_per_liter > 0
+                          AND total_price IS NOT NULL AND total_price >= 0));

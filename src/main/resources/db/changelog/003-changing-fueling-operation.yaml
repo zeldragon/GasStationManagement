@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-changing-fueling-operation
+      author: student
+      changes:
+        - addColumn:
+            tableName: fueling_operation
+            columns:
+              - column:
+                  name: fuel_tank_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE fueling_operation
+              ADD CONSTRAINT fk_fueling_operation_fuel_tank
+              FOREIGN KEY (fuel_tank_id)
+              REFERENCES fuel_tank(id)
+              ON DELETE RESTRICT;

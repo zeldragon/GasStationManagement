@@ -1,0 +1,71 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-extend-fuel-delivery
+      author: student
+      changes:
+        - addColumn:
+            tableName: fuel_delivery
+            columns:
+              - column:
+                  name: fuel_type_id
+                  type: uuid
+              - column:
+                  name: price_per_liter
+                  type: numeric(12, 2)
+              - column:
+                  name: total_price
+                  type: numeric(21, 2)
+              - column:
+                  name: source_status
+                  type: varchar(16)
+              - column:
+                  name: expected_delivery_at
+                  type: timestamp without time zone
+              - column:
+                  name: completed_at
+                  type: timestamp without time zone
+
+        - dropNotNullConstraint:
+            tableName: fuel_delivery
+            columnName: delivered_at
+
+        - sql:
+            dbms: postgresql
+            sql: |
+              UPDATE fuel_delivery AS delivery
+              SET fuel_type_id = tank.fuel_type_id,
+                  source_status = 'MANUAL',
+                  expected_delivery_at = delivery.delivered_at,
+                  delivered_at = CASE WHEN delivery.status = 'COMPLETED' THEN delivery.delivered_at END
+              FROM fuel_tank AS tank
+              WHERE tank.id = delivery.fuel_tank_id;
+
+              UPDATE fuel_delivery AS delivery
+              SET completed_at = movement.created_at
+              FROM fuel_movement AS movement
+              WHERE delivery.status = 'COMPLETED'
+                AND movement.type = 'DELIVERY'
+                AND movement.source_id = delivery.id;
+
+        - addForeignKeyConstraint:
+            baseTableName: fuel_delivery
+            baseColumnNames: fuel_type_id
+            referencedTableName: fuel_type
+            referencedColumnNames: id
+            constraintName: fk_fuel_delivery_fuel_type
+            onDelete: RESTRICT
+
+        - addNotNullConstraint:
+            tableName: fuel_delivery
+            columnName: fuel_type_id
+            columnDataType: uuid
+
+        - addNotNullConstraint:
+            tableName: fuel_delivery
+            columnName: source_status
+            columnDataType: varchar(16)
+
+        - addNotNullConstraint:
+            tableName: fuel_delivery
+            columnName: expected_delivery_at
+            columnDataType: timestamp without time zone

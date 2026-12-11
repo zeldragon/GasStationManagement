@@ -1,0 +1,84 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-fuel-movement-table
+      author: student
+      changes:
+        - createTable:
+            tableName: fuel_movement
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_fuel_movement
+                    nullable: false
+              - column:
+                  name: fuel_tank_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: volume_liters
+                  type: numeric(12, 3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: type
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: fuel_movement
+            baseColumnNames: fuel_tank_id
+            referencedTableName: fuel_tank
+            referencedColumnNames: id
+            constraintName: fk_fuel_movement_fuel_tank
+            onDelete: RESTRICT
+
+        - createIndex:
+            tableName: fuel_movement
+            indexName: ix_fuel_movement_tank_created_at
+            columns:
+              - column:
+                  name: fuel_tank_id
+              - column:
+                  name: created_at
+
+        - createIndex:
+            tableName: fuel_movement
+            indexName: ix_fuel_movement_created_at
+            columns:
+              - column:
+                  name: created_at
+
+        - addUniqueConstraint:
+            tableName: fuel_movement
+            columnNames: type, source_id
+            constraintName: uk_fuel_movement_type_source
+
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE fuel_movement
+              ADD CONSTRAINT ck_fuel_movement_volume_positive
+              CHECK (volume_liters > 0);
+
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE fuel_movement
+              ADD CONSTRAINT ck_fuel_movement_type
+              CHECK (type IN ('DELIVERY', 'SALE'));

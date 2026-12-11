@@ -1,0 +1,271 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-gas-station-tables
+      author: student
+      changes:
+        - createTable:
+            tableName: fuel_type
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_fuel_type
+                    nullable: false
+              - column:
+                  name: code
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: current_price_per_liter
+                  type: numeric(12, 2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+
+        - addUniqueConstraint:
+            tableName: fuel_type
+            columnNames: code
+            constraintName: uk_fuel_type_code
+
+        - createTable:
+            tableName: fuel_tank
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_fuel_tank
+                    nullable: false
+              - column:
+                  name: fuel_type_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: max_capacity
+                  type: numeric(12, 3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: current_tank_level
+                  type: numeric(12, 3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: fuel_tank
+            baseColumnNames: fuel_type_id
+            referencedTableName: fuel_type
+            referencedColumnNames: id
+            constraintName: fk_fuel_tank_fuel_type
+            onDelete: RESTRICT
+
+        - createIndex:
+            tableName: fuel_tank
+            indexName: ix_fuel_tank_fuel_type_id
+            columns:
+              - column:
+                  name: fuel_type_id
+
+        - createTable:
+            tableName: fuel_pump
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_fuel_pump
+                    nullable: false
+              - column:
+                  name: pump_number
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: fuel_type_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(24)
+                  constraints:
+                    nullable: false
+
+        - addUniqueConstraint:
+            tableName: fuel_pump
+            columnNames: pump_number
+            constraintName: uk_fuel_pump_number
+
+        - addForeignKeyConstraint:
+            baseTableName: fuel_pump
+            baseColumnNames: fuel_type_id
+            referencedTableName: fuel_type
+            referencedColumnNames: id
+            constraintName: fk_fuel_pump_fuel_type
+            onDelete: RESTRICT
+
+        - createIndex:
+            tableName: fuel_pump
+            indexName: ix_fuel_pump_fuel_type_id
+            columns:
+              - column:
+                  name: fuel_type_id
+
+        - createTable:
+            tableName: fueling_operation
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_fueling_operation
+                    nullable: false
+              - column:
+                  name: fuel_pump_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: fuel_type_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity_liters
+                  type: numeric(12, 3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: price_per_liter
+                  type: numeric(12, 2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_cost
+                  type: numeric(14, 2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp without time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: completed_at
+                  type: timestamp without time zone
+
+        - addForeignKeyConstraint:
+            baseTableName: fueling_operation
+            baseColumnNames: fuel_pump_id
+            referencedTableName: fuel_pump
+            referencedColumnNames: id
+            constraintName: fk_fueling_operation_fuel_pump
+            onDelete: RESTRICT
+
+        - addForeignKeyConstraint:
+            baseTableName: fueling_operation
+            baseColumnNames: fuel_type_id
+            referencedTableName: fuel_type
+            referencedColumnNames: id
+            constraintName: fk_fueling_operation_fuel_type
+            onDelete: RESTRICT
+
+        - createIndex:
+            tableName: fueling_operation
+            indexName: ix_fueling_operation_fuel_pump_id
+            columns:
+              - column:
+                  name: fuel_pump_id
+
+        - createIndex:
+            tableName: fueling_operation
+            indexName: ix_fueling_operation_fuel_type_id
+            columns:
+              - column:
+                  name: fuel_type_id
+
+        - createIndex:
+            tableName: fueling_operation
+            indexName: ix_fueling_operation_status
+            columns:
+              - column:
+                  name: status
+
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE fuel_type
+              ADD CONSTRAINT ck_fuel_type_price_positive
+              CHECK (current_price_per_liter > 0);
+
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE fuel_type
+              ADD CONSTRAINT ck_fuel_type_status
+              CHECK (status IN ('ACTIVE', 'INACTIVE'));
+
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE fuel_tank
+              ADD CONSTRAINT ck_fuel_tank_volumes
+              CHECK (max_capacity > 0 AND current_tank_level >= 0 AND current_tank_level <= max_capacity);
+
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE fuel_tank
+              ADD CONSTRAINT ck_fuel_tank_status
+              CHECK (status IN ('ACTIVE', 'MAINTENANCE'));
+
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE fuel_pump
+              ADD CONSTRAINT ck_fuel_pump_status
+              CHECK (status IN ('AVAILABLE', 'FUELING', 'OUT_OF_SERVICE'));
+
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE fueling_operation
+              ADD CONSTRAINT ck_fueling_operation_values
+              CHECK (quantity_liters > 0 AND price_per_liter > 0 AND total_cost >= 0);
+
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE fueling_operation
+              ADD CONSTRAINT ck_fueling_operation_status
+              CHECK (status IN ('CREATED', 'FUELING', 'COMPLETED', 'CANCELLED'));

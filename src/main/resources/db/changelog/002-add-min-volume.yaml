@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-add-min-volume
+      author: student
+      changes:
+        - addColumn:
+            tableName: fuel_tank
+            columns:
+              - column:
+                  name: min_volume_liters
+                  type: numeric(12,3)
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - sql:
+            dbms: postgresql
+            sql: >-
+              ALTER TABLE fuel_tank
+              ADD CONSTRAINT ck_fuel_tank_min_volume
+              CHECK (min_volume_liters >= 0 AND min_volume_liters <= max_capacity);
